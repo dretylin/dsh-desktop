@@ -17,20 +17,20 @@ DeepSeek Harness (dsh) is an open-source agent harness developed by DeepSeek AI.
 |---|---|
 | 操作系统 | Windows 10 / Windows 11，**仅 64 位（x64）**。不支持 32 位系统；ARM64 设备未专门测试 |
 | 内存 | 建议 4 GB 及以上（Electron 界面与本地 Harness 服务同时运行） |
-| 磁盘空间 | 安装包约 210 MB，安装后约 815 MB（含内置 Node.js 运行时**和**完整的 Harness 依赖树）。连同会话数据建议预留 **900 MB 以上** |
+| 磁盘空间 | 安装包约 262 MB，安装后约 1010 MB（含内置 Node.js 运行时**和**完整的 Harness 依赖树）。连同会话数据建议预留 **1.1 GB 以上** |
 | Node.js | **不需要安装。** 应用内置固定版本的 Node.js 22 LTS（v22.23.2，npm 10.9.8）运行时，并用它运行 Harness |
-| Harness | **不需要安装，运行时也不会下载。** `@deepseek-ai/dsh` 0.2.0-rc.2 及其完整依赖树在构建时解析完毕并打包进安装包 |
+| Harness | **不需要安装，运行时也不会下载。** `@deepseek-ai/dsh` 0.3.0-rc.4 及其完整依赖树在构建时解析完毕并打包进安装包 |
 | 端口 | 默认 `127.0.0.1:3080`。自动启动服务要求该端口未被占用；若端口已被其他进程占用，应用会将其视为"外部已运行的服务"直接连接，不会报错。自行启动的 Harness（≥ 0.1.2-rc.1）需要其 token——见下文 `DSH_URL` |
 | 网络 | 启动应用本身不需要联网。仅 Agent 自身需要联网（DeepSeek API 及联网工具） |
 | 首次启动 | 直接从内置依赖树启动，无需下载、无需等待 |
 
 > 安装包未做代码签名（Authenticode），Windows SmartScreen 可能提示"未知发布者"——选择"仍要运行"即可。
 
-> **请勿使用会展开符号链接的工具复制或备份 `%USERPROFILE%\.dsh`。** Harness 将
-> `.dsh\profiles\node_modules` 作为符号链接集合管理，每次启动都会把它重新指向内置依赖树。
-> 若本该是符号链接的位置变成了真实目录，启动会中断并报
-> `... exists and is not a symlink or dsh-managed module proxy; remove it so dsh can manage the installation fallback`。
-> 删除 `.dsh\profiles\node_modules` 后，下次启动会自动重建。
+> **请勿使用会展开符号链接的工具复制或备份 `%USERPROFILE%\.dsh`。** Harness 用 pnpm
+> 管理 `.dsh\profiles` 下的每个配置档：配置档的 `node_modules` 里可能是链接，旧版本遗留的
+> 链接投影（`.dsh-module-fallback`）会在启动时被清理。如果复制工具把某个链接变成了真实目录，
+> 请删除该配置档的 `node_modules`，并用 `dsh plugin --profile <name> add <package>`
+> 重新安装你添加过的插件。
 
 ### 环境变量（可选）
 
@@ -62,7 +62,7 @@ DeepSeek Harness (dsh) is an open-source agent harness developed by DeepSeek AI.
 - **自动启动本地服务**：打开应用时若 `http://127.0.0.1:3080` 未运行，直接用内置 Node 运行时拉起内置的 Harness——不经过 npx、不访问 npm registry、无需本机安装 Node——并通过服务打印的带 token 启动地址打开界面，因此 Harness 自 0.1.2-rc.1 起要求的进程级登录无需任何手动操作；退出应用时自动停止由本应用启动的服务（外部已运行的服务不受影响）
 - **启动中动画**：服务未就绪且无错误时，窗口显示"启动中…"与官方鲸鱼图标的点阵版游泳动画；只有启动真正出错时才显示错误页（含具体错误信息）
 - **语音输入 (STT)**：点击对话输入框工具栏麦克风图标或按 **Alt + V** 录音，通过 **Google Vertex AI (`gemini-3.5-transcribe`)** 极速转写为文字并自动填入输入框
-- **Settings 中的 Local Server & STT 子界面**：点击侧边栏底部 Settings，在设置列表里选择 "Local Server & STT"，显示 Harness 服务状态与语音配置（如转写后自动发送消息开关）
+- **Settings 中的 Local Server & STT 子界面**：打开 Settings（侧边栏 **Account menu → Settings**，或按 Ctrl+Alt+,），在设置列表里选择 "Local Server & STT"，显示 Harness 服务状态与语音配置（如转写后自动发送消息开关）
 - 无菜单栏（"文件/视图/帮助"已隐藏），快捷键保留：Ctrl + R 刷新、Ctrl + / Ctrl - / Ctrl 0 缩放、F11 全屏、Ctrl + Shift + I 开发者工具
 - 启动出错时显示提示页，并每 5 秒自动重试连接
 - 外部链接一律在系统默认浏览器中打开，窗口内不会跳出 Harness 站点
@@ -95,7 +95,7 @@ npm run dist
    （`v22.23.2` win-x64），对照官方 `SHASUMS256.txt` 校验 SHA-256 后解压到
    `vendor/node`。
 2. `scripts/fetch-harness.js` —— 将固定版本的 pnpm 安装到 `vendor/pnpm`，再用它把
-   `@deepseek-ai/dsh@0.2.0-rc.2` 解析到 `vendor/harness`，并校验结果
+   `@deepseek-ai/dsh@0.3.0-rc.4` 解析到 `vendor/harness`，并校验结果
    （入口文件存在、peer 依赖完整）。
 
 两个目录都通过 `extraResources` 打包进安装包（`resources/node` 与

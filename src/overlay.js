@@ -578,13 +578,21 @@
     return null;
   };
 
+  /**
+   * The settings page body. 0.2.x called it `content`; 0.3.x renamed the slot
+   * to `options` (and moved the header out of it, so the header stays usable).
+   */
+  const contentOf = (dialog) => bySuffix(dialog, 'content') || bySuffix(dialog, 'options');
+
   function findShell() {
     for (const d of document.querySelectorAll('[role="dialog"]')) {
       const nav = d.querySelector('nav');
       if (!nav) continue;
-      const title = bySuffix(nav, 'navTitle');
+      // 0.2.x kept navTitle inside <nav>; 0.3.x moved it beside the nav as a
+      // direct child of the panel, so accept either placement.
+      const title = bySuffix(nav, 'navTitle') || bySuffix(d, 'navTitle');
       if (!title || !/settings|设置/i.test(title.textContent || '')) continue;
-      const navList = bySuffix(nav, 'navList');
+      const navList = bySuffix(nav, 'navList') || bySuffix(d, 'navList');
       if (!navList) return null;
       return { dialog: d, nav, navList };
     }
@@ -684,7 +692,7 @@
           }
         });
         if (!ls.overlay || !ls.overlay.isConnected) {
-          const content = bySuffix(shell.dialog, 'content');
+          const content = contentOf(shell.dialog);
           if (content) {
             ls.content = content;
             makeOverlay();
@@ -696,7 +704,7 @@
     liveRefresh = null;
     ls = {
       dialog: shell.dialog,
-      content: bySuffix(shell.dialog, 'content'),
+      content: contentOf(shell.dialog),
       navList: shell.navList,
       pageActive: false,
       activeCls: '',
